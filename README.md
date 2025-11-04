@@ -1,3 +1,9 @@
+# This Repo is adapted from 
+kailabre-cyber: https://github.com/kailabre-cyber/transparent_pomodoro_timer_for_streamers 
+
+
+
+
 # Transparent Pomodoro Timer for Streamers
 Pomodoro Overlay for Twitch/OBS
 

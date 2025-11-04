@@ -36,7 +36,7 @@
             font-size: 24px;
             font-weight: 500;
             margin-bottom: 12px;
-            color: #1F2937;
+            color: #FFFFFF;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
             text-transform: uppercase;
         }
@@ -46,7 +46,7 @@
             font-weight: 700;
             margin: 12px 0;
             font-family: 'Inter', 'Roboto', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #1E293B;
+            color: #FFFFFF;
             text-shadow: 3px 3px 8px rgba(0, 0, 0, 0.4);
         }
 
@@ -56,7 +56,7 @@
             margin-bottom: 15px;
             text-transform: uppercase;
             letter-spacing: 2px;
-            color: #4B5563;
+            color: #FFFFFF;
             text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
         }
 
@@ -71,6 +71,75 @@
 
         .timer-container:hover .controls {
             opacity: 1;
+        }
+
+        .time-adjust {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .timer-container:hover .time-adjust {
+            opacity: 1;
+        }
+
+        .time-control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-control-label {
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .time-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-time {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            font-size: 20px;
+            font-weight: 700;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #2196F3, #1976D2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-time:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+
+        .btn-time:active {
+            transform: translateY(0);
+        }
+
+        .time-display {
+            min-width: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
         }
 
         .btn {
@@ -103,6 +172,16 @@
         .btn-reset:hover {
             transform: translateY(-2px);
             box-shadow: 0 5px 15px rgba(244, 67, 54, 0.4);
+        }
+
+        .btn-switch {
+            background: linear-gradient(45deg, #9C27B0, #7B1FA2);
+            color: white;
+        }
+
+        .btn-switch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(156, 39, 176, 0.4);
         }
 
         .btn:disabled {
@@ -184,13 +263,30 @@
         
         <div class="session-type" id="sessionType">FOCUS</div>
         
+        <div class="time-adjust">
+            <div class="time-control-group">
+                <div class="time-control-label">Minutes</div>
+                <div class="time-controls">
+                    <button class="btn-time" id="decMinBtn">−</button>
+                    <div class="time-display" id="minDisplay">25</div>
+                    <button class="btn-time" id="incMinBtn">+</button>
+                </div>
+            </div>
+            <div class="time-control-group">
+                <div class="time-control-label">Seconds</div>
+                <div class="time-controls">
+                    <button class="btn-time" id="decSecBtn">−</button>
+                    <div class="time-display" id="secDisplay">00</div>
+                    <button class="btn-time" id="incSecBtn">+</button>
+                </div>
+            </div>
+        </div>
+        
         <div class="controls">
             <button class="btn btn-start" id="startBtn">START</button>
+            <button class="btn btn-switch" id="switchBtn">SWITCH MODE</button>
             <button class="btn btn-reset" id="resetBtn">RESET</button>
         </div>
-    </div>
-
-    <div class="notification" id="notification"></div>
 
     <script>
         class PomodoroTimer {
@@ -204,6 +300,10 @@
                 this.interval = null;
                 this.totalTime = this.focusTime;
                 
+                // Initialize audio element for timer completion sound
+                this.audio = new Audio('mixkit-achievement-bell-600.wav');
+                this.audio.volume = 1.0;
+
                 this.initializeElements();
                 this.setupEventListeners();
                 this.updateDisplay();
@@ -215,8 +315,17 @@
                 this.pomoCounterElement = document.getElementById('pomoCounter');
                 this.startBtn = document.getElementById('startBtn');
                 this.resetBtn = document.getElementById('resetBtn');
+                this.switchBtn = document.getElementById('switchBtn');
                 this.progressCircle = document.getElementById('progressCircle');
                 this.notification = document.getElementById('notification');
+                
+                // Time adjustment elements
+                this.incMinBtn = document.getElementById('incMinBtn');
+                this.decMinBtn = document.getElementById('decMinBtn');
+                this.incSecBtn = document.getElementById('incSecBtn');
+                this.decSecBtn = document.getElementById('decSecBtn');
+                this.minDisplay = document.getElementById('minDisplay');
+                this.secDisplay = document.getElementById('secDisplay');
                 
                 // Set up progress circle
                 const circumference = 2 * Math.PI * 140;
@@ -227,6 +336,13 @@
             setupEventListeners() {
                 this.startBtn.addEventListener('click', () => this.toggleTimer());
                 this.resetBtn.addEventListener('click', () => this.reset());
+                this.switchBtn.addEventListener('click', () => this.switchMode());
+                
+                // Time adjustment listeners
+                this.incMinBtn.addEventListener('click', () => this.adjustTime(60, true));
+                this.decMinBtn.addEventListener('click', () => this.adjustTime(60, false));
+                this.incSecBtn.addEventListener('click', () => this.adjustTime(1, true));
+                this.decSecBtn.addEventListener('click', () => this.adjustTime(1, false));
             }
 
             toggleTimer() {
@@ -273,6 +389,11 @@
                     this.interval = null;
                 }
 
+                // Play sound when timer reaches zero
+                this.audio.play().catch(error => {
+                    console.error('Error playing sound:', error);
+                });
+
                 if (this.isFocusSession) {
                     this.pomoCount++;
                     this.showNotification(`Focus complete! Pomo ${this.pomoCount} added!`);
@@ -302,6 +423,36 @@
                 this.updateDisplay();
             }
 
+            switchMode() {
+                // Pause timer if running
+                if (this.isRunning) {
+                    this.pause();
+                }
+
+                // Switch between Focus and Break modes
+                if (this.isFocusSession) {
+                    // Switch to Break
+                    this.currentTime = this.breakTime;
+                    this.totalTime = this.breakTime;
+                    this.isFocusSession = false;
+                    this.sessionTypeElement.textContent = 'BREAK';
+                    this.sessionTypeElement.className = 'session-type break';
+                    document.body.classList.add('break');
+                    document.body.classList.remove('focus');
+                } else {
+                    // Switch to Focus
+                    this.currentTime = this.focusTime;
+                    this.totalTime = this.focusTime;
+                    this.isFocusSession = true;
+                    this.sessionTypeElement.textContent = 'FOCUS';
+                    this.sessionTypeElement.className = 'session-type focus';
+                    document.body.classList.add('focus');
+                    document.body.classList.remove('break');
+                }
+
+                this.updateDisplay();
+            }
+
             reset() {
                 this.pause();
                 this.currentTime = this.focusTime;
@@ -314,15 +465,35 @@
                 this.updateDisplay();
             }
 
+            adjustTime(seconds, increment) {
+                // Only allow adjustment when timer is not running
+                if (this.isRunning) {
+                    return;
+                }
+                
+                const adjustment = increment ? seconds : -seconds;
+                const newTime = Math.max(0, this.currentTime + adjustment);
+                
+                // Update current time and total time to maintain progress ring accuracy
+                this.currentTime = newTime;
+                this.totalTime = newTime;
+                
+                this.updateDisplay();
+            }
+
             updateDisplay() {
                 const minutes = Math.floor(this.currentTime / 60);
                 const seconds = this.currentTime % 60;
                 this.timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
                 
+                // Update time adjustment displays
+                this.minDisplay.textContent = minutes.toString();
+                this.secDisplay.textContent = seconds.toString().padStart(2, '0');
+                
                 this.pomoCounterElement.textContent = `Pomo ${this.pomoCount}`;
                 
                 // Update progress circle
-                const progress = (this.totalTime - this.currentTime) / this.totalTime;
+                const progress = this.totalTime > 0 ? (this.totalTime - this.currentTime) / this.totalTime : 0;
                 const circumference = 2 * Math.PI * 140;
                 this.progressCircle.style.strokeDashoffset = circumference - (progress * circumference);
             }
